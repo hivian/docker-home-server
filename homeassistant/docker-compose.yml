@@ -5,12 +5,17 @@ services:
     volumes:
       - ${VOLUME_PATH}/config/homeassistant:/config
       - /etc/localtime:/etc/localtime:ro
+      # The host's BlueZ over D-Bus: Bluetooth lights (the SP611E LED controller, through the UniLED custom component).
+      - /run/dbus:/run/dbus:ro
+    # Docker's default profile with D-Bus to BlueZ allowed (apparmor-docker-homeassistant, loaded on the host first).
+    security_opt:
+      - apparmor=docker-homeassistant
     restart: unless-stopped
     ports:
       - "8123:8123"
     networks:
       - traefik-network
-      # Hermes' private network: Assist talks to his voice profile at http://flight-desk-hermes:8644/p/voice/v1.
+      # Hermes' private network: Assist talks to his voice profile at http://flight-desk-hermes:8642/p/voice/v1.
       - flight-desk
     labels:
       - traefik.enable=true
