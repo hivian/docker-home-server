@@ -67,10 +67,76 @@ Each subdirectory is an independent stack:
 | `homepage/` | Homepage dashboard |
 | `nextcloud/` | Nextcloud |
 | `portainer/` | Portainer |
-| `homeassistant/` | Home Assistant (2026.12, image `stable`, mise à jour le 6 déc. 2026) + Whisper (voix → texte, Wyoming 10300, `base-int8` fr) + Piper (texte → voix, Wyoming 10200, voix `fr_FR-upmc-medium`), sur `traefik-network` (label `traefik.docker.network` obligatoire : deux réseaux) et sur le réseau `flight-desk` de Hermes. Chaîne vocale : l'application Android (Assist) → Whisper → agent de conversation **LiteLLM** (intégration native, URL `http://flight-desk-hermes:8642/p/voice/v1`, modèle `voice`, clé `HERMES_API_KEY` de `flight-desk/hermes/.env`) → Piper ; assistant « Hermes » (fr, préféré ; Piper attend `tts_language: fr_FR`). Tout reste sur le mini-PC sauf Hermes (Anthropic) : Google Cloud (voix Chirp 3 HD « Puck ») essayé le 6 déc. 2026 puis abandonné pour la confidentialité ; son intégration et sa clé retirées de Home Assistant le même jour. Retour : le moteur Flight Desk poste chaque analyse sur le webhook `flight-desk-analysis-…` et l'automatisation « Lire une analyse de Flight Desk » la fait lire au téléphone (`notify.mobile_app_home_assistant_mobile`, message `TTS`). Bluetooth : `/run/dbus` monté et profil AppArmor `docker-homeassistant` (`homeassistant/apparmor-docker-homeassistant` = docker-default + D-Bus vers BlueZ seul ; docker-default refuse tout D-Bus), installé dans `/etc/apparmor.d` et chargé avec `sudo apparmor_parser -r -W` ; sans lui chargé, le conteneur ne démarre pas. Seule extension tierce : UniLED 2.2.6 (`custom_components/uniled`, installée depuis l'archive GitHub, sans HACS) pour le ruban LED Bluetooth « SP611E » (BanlanX ; une seule connexion à la fois avec l'appli), **corrigée localement** : `light.py` importait `ATTR_COLOR_TEMP`, retiré de Home Assistant en 2026.1, remplacé par une constante locale `"color_temp"`, et `color_mode` ramené à un mode que Home Assistant accepte sous un effet (sinon « unsupported color mode rgb when rendering an effect ») ; deux corrections à refaire après toute réinstallation. Couleurs et effets par deux scripts exposés à Assist (donc outils de Hermes par le MCP) : `script.couleur_ambiance` (palette réglée pour le ruban : l'orange d'écran 255,165,0 y sort jaune, d'où 255,60,0 ; comprend « fixe », « non animé », « du » ; arrête l'effet en cours, sinon la couleur ne fait que teinter l'effet) et `script.effet_ambiance` (mots français vers les 161 effets anglais, « au hasard » tire effet, vitesse et longueur en préférant les couleurs demandées, « défilement », « musique ») ; ambiances nommées dans `effet_ambiance` (boîte de nuit et fête tirent parmi plusieurs effets vifs, cheminée, noël, zen, océan, romantique, cinéma, lecture ; « en musique » pour leur version sonore ; boîte de nuit et fête jouent en spectacle : `script.show_ambiance` tire un effet, sa vitesse et sa longueur toutes les 15 à 45 s, tant que le ruban est allumé et au plus 4 h, arrêté par toute autre couleur ou effet) ; automatisation `ambiance_couleur_effet` pour les phrases locales (« mets le ruban en orange », « effet vague bleue », « surprends-moi »). Entité `light.ambiance` (« Ambiance », alias Ruban, LED) ; l'assistant « Hermes » traite d'abord les commandes de la maison en local (`prefer_local_intents`), le reste va à Hermes. Commande locale « lumière » (automatisation `lumiere_ambiance`, déclencheur de conversation) : bascule le ruban. Serveur MCP de Home Assistant (intégration `mcp_server`, API Assist seule, sans exiger d'admin) sur `http://homeassistant:8123/api/mcp`, pour le profil vocal de Hermes avec le jeton d'un utilisateur non administrateur (`HOMEASSISTANT_TOKEN` de `flight-desk/hermes/.env`). Télé du salon : Google TV Streamer (`192.168.0.139`) par **Android TV Remote** (`media_player.tele`, « Télé », appairée par code) et **Google Cast** (`media_player.salon`, état seulement, hors Assist) ; la télé suit le boîtier par HDMI-CEC. Barre de son **Sonos Beam** (`192.168.0.77`, `media_player.sonos`, « Sonos » ; `switch.mode_nuit`, `switch.dialogues`) déclarée dans `configuration.yaml` (`sonos: media_player: hosts`, `advertise_addr: 192.168.0.11`) avec le port 1400 publié pour ses événements. Applis par `script.appli_tele` et l'automatisation `tele_appli` (« mets YouTube ») : le boîtier refuse le lancement par identifiant (`market://launch?id=…`, « Received an error from the device » dans le journal), seuls les liens profonds ouvrent une appli (YouTube `https://www.youtube.com`, Netflix `netflix://`, Prime `https://app.primevideo.com`, Disney+ `https://www.disneyplus.com`, Spotify `spotify://`, Plex `plex://`, Twitch `twitch://home`) ; Jellyfin, Canal+, France TV, Arte sans lien connu. Le script vérifie l'`app_id` de la télé et dit si l'appli est vraiment ouverte. Noms dits à la voix : champ `aliases_v2` du registre des entités (Home Assistant 2026 ne lit plus `aliases`) ; `customize` ne change que l'affichage. Adresse de Home Assistant fixée à `https://homeassistant.hivian.net` (interne et externe, `core.config`) : sans elle, les connexions par navigateur (Music Assistant) revenaient sur `homeassistant.local`, introuvable. Plusieurs déclencheurs de phrase qui correspondent s'exécutent tous, et passent avant les commandes intégrées : jamais de phrase générique du type « mets {x} ». Comptes : `nosco` (admin) et `hermes` (simple utilisateur, jeton du MCP) |
+| `homeassistant/` | Home Assistant + Whisper + Piper (voix locale), sur `traefik-network` et sur le réseau `flight-desk` de Hermes. Détail : section Home Assistant ci-dessous |
 | `hermes-agent/` | Gone: the Hermes stack moved to the flight-desk project on 22 Nov 2026 (`~/Documents/flight-desk/hermes/`, container `flight-desk-hermes`, webhooks on `127.0.0.1:8645`, MCP client of the engine on `172.30.0.1:8652`). It serves Flight Desk only and sends the daily « Principe du matin »; the home-server assistant (Docker proxy, Scrutiny route, Pi-hole, Jellyfin) is retired, Scrutiny's notification removed |
-| `music-assistant/` | Music Assistant 2.10 (`ghcr.io/music-assistant/server:stable`), en réseau hôte (les lecteurs le trouvent par mDNS et lisent son flux sur le mini-PC : interface et API 8095, flux 8097). Spotify (Premium, compte « JeRoll », lecture par librespot, autorisée depuis l'appli Spotify ; Spotify le freine — « Rate Limiter » — tant qu'il n'a pas d'identifiant développeur à lui : Paramètres › Spotify › use developer key, redirect `https://music-assistant.io/callback`). Lecteurs vus seuls : Sonos Beam, Google TV (Cast), la télé (AirPlay, DLNA). Relié à Home Assistant par l'intégration Music Assistant (connexion par le navigateur) : lecteurs `media_player.musique_sonos`, `media_player.musique_tele` (hors Assist), `script.musique` (playlists de la bibliothèque d'abord, artiste en mode radio, morceau « X de Y », album, genres, « sur la télé ») et les automatisations `musique_voix`, `musique_controle` (suivant, pause, volume, « c'est quoi ce morceau ») qui ne visent la musique que si la file de Music Assistant joue (la Sonos « joue » aussi l'entrée TV) |
+| `music-assistant/` | Music Assistant (Spotify vers la Sonos et la télé), en réseau hôte. Détail : section Home Assistant ci-dessous |
 | `ib-gateway/` | Gone: the two IB Gateway + IBC containers (`ib-gateway`, `ib-gateway-live`, loopback only) live in the flight-desk project since 14 Nov 2026, `~/Documents/flight-desk/gateway/` (`npm run gateway` there), same container names and ports; the engine restarts the live one when its daily restart hangs |
+
+### Home Assistant
+
+Home Assistant 2026.12 (image `stable`), Whisper et Piper dans `homeassistant/`, Music Assistant dans `music-assistant/`. Comptes :
+`nosco` (admin) et `hermes` (utilisateur ordinaire, dont le jeton sert au serveur MCP). Adresse fixée à `https://homeassistant.hivian.net`
+(interne et externe, `core.config`) : sans elle, les connexions par navigateur revenaient sur `homeassistant.local`, introuvable.
+Joignable sur le réseau de la maison seulement (le nom est une réécriture de Pi-hole).
+
+**Réseau.** Deux réseaux (`traefik-network`, `flight-desk`) : le label `traefik.docker.network=traefik-network` est obligatoire, sinon
+Traefik vise l'adresse du mauvais réseau. Isolé dans Docker, Home Assistant ne découvre rien par mDNS : la télé, la Sonos et Music
+Assistant sont donnés par leur adresse. Port 1400 publié pour les événements de la Sonos (`sonos:` de `configuration.yaml`, `advertise_addr`).
+
+**Voix.** Assistant « Hermes » (préféré, `fr`) : Whisper `base-int8` (Wyoming 10300) → commandes locales d'abord
+(`prefer_local_intents`) → sinon agent **LiteLLM** natif vers le profil vocal de Hermes (`http://flight-desk-hermes:8642/p/voice/v1`,
+modèle `voice`, clé `HERMES_API_KEY` de `flight-desk/hermes/.env`) → Piper `fr_FR-upmc-medium` (Wyoming 10200 ; Piper attend
+`tts_language: fr_FR`). Seul Hermes sort de la maison (Anthropic) ; Google Cloud, essayé le 6 déc. 2026, a été retiré pour la
+confidentialité. Le moteur Flight Desk poste chaque analyse finie sur le webhook `flight-desk-analysis-…`, que l'automatisation
+`flight_desk_analysis` fait lire au téléphone (`notify.mobile_app_home_assistant_mobile`, message `TTS`).
+
+**Hermes et la maison.** Serveur MCP de Home Assistant (intégration `mcp_server`, API Assist seule, sans admin) sur
+`http://homeassistant:8123/api/mcp`, pour le profil vocal de Hermes, avec le jeton de l'utilisateur `hermes`. Hermes ne voit que les
+entités exposées à Assist : `light.ambiance`, `media_player.tele`, `media_player.sonos`, `switch.mode_nuit`, `switch.dialogues`, les
+scripts `couleur_ambiance`, `effet_ambiance`, `appli_tele`, `musique`, et la liste de courses.
+
+**Noms dits à la voix.** Champ `aliases_v2` du registre des entités (Home Assistant 2026 ne lit plus `aliases` ; `None` y vaut le nom
+calculé) ; `customize` de `configuration.yaml` ne change que l'affichage. Juste après un redémarrage, le ruban Bluetooth est
+indisponible un moment : un test vocal dit alors « je ne connais pas cet appareil ».
+
+**Phrases locales.** Les déclencheurs de phrase des automatisations passent **avant** les commandes intégrées, et tous ceux qui
+correspondent s'exécutent : jamais de phrase générique du type « mets {x} », qui volerait « mets la lumière à 30 % ». Automatisations :
+`lumiere_ambiance` (« lumière » bascule le ruban), `ambiance_couleur_effet` (« mets le ruban en orange », « ambiance boîte de nuit »,
+« effet vague bleue », « surprends-moi »), `tele_appli` (« lance Netflix »), `musique_voix` (« mets de la drum and bass », « mets la
+playlist Chill sur la télé », « joue Pendulum » ; « mets du bleu » reste une couleur), `musique_controle` (suivant, pause, volume,
+« c'est quoi ce morceau ? » ; la musique si la file de Music Assistant joue, sinon la télé).
+
+**Ruban LED « Ambiance ».** Contrôleur Bluetooth SP611E (BanlanX ; une seule connexion à la fois, l'appli doit être fermée) par
+l'extension UniLED 2.2.6 (`custom_components/uniled`, installée depuis l'archive GitHub, sans HACS), **corrigée localement** deux fois :
+`ATTR_COLOR_TEMP` (retiré de Home Assistant en 2026.1) remplacé par une constante locale, et `color_mode` ramené à un mode que Home
+Assistant accepte sous un effet. À refaire après toute réinstallation. Bluetooth par `/run/dbus` sous le profil AppArmor
+`docker-homeassistant` (`homeassistant/apparmor-docker-homeassistant` : docker-default, qui refuse tout D-Bus, plus BlueZ seul),
+installé dans `/etc/apparmor.d` et chargé par `sudo apparmor_parser -r -W` ; sans lui chargé, le conteneur ne démarre pas. Scripts :
+`couleur_ambiance` (palette réglée pour le ruban, l'orange d'écran 255,165,0 y sort jaune, d'où 255,60,0 ; comprend « fixe », « non
+animé », « du » ; arrête l'effet en cours, sinon la couleur ne fait que le teinter), `effet_ambiance` (mots français vers les 161 effets
+anglais ; « au hasard » tire effet, vitesse et longueur en préférant les couleurs demandées ; « défilement », « musique » ; ambiances
+nommées boîte de nuit, fête, cheminée, noël, zen, océan, romantique, cinéma, lecture), `show_ambiance` (boîte de nuit et fête : un effet
+vif tiré toutes les 15 à 45 s, tant que le ruban est allumé et au plus 4 h ; toute autre couleur ou effet l'arrête).
+
+**Télé et son.** Google TV Streamer (`192.168.0.139`) par Android TV Remote (`media_player.tele`, appairée par code) et Google Cast
+(`media_player.salon`, hors Assist) ; la télé suit par HDMI-CEC. Le boîtier refuse le lancement par identifiant
+(`market://launch?id=…`, « Received an error from the device » dans le journal) : `appli_tele` passe par les liens profonds (YouTube
+`https://www.youtube.com`, Netflix `netflix://`, Prime `https://app.primevideo.com`, Disney+ `https://www.disneyplus.com`, Spotify
+`spotify://`, Plex `plex://`, Twitch `twitch://home` ; Jellyfin, Canal+, France TV, Arte sans lien connu), réveille le boîtier en veille,
+et vérifie l'`app_id` affiché. Sonos Beam (`192.168.0.77`, `media_player.sonos`, `switch.mode_nuit`, `switch.dialogues`).
+
+**Musique.** Music Assistant 2.10 en réseau hôte (les lecteurs le trouvent par mDNS et lisent son flux sur le mini-PC : interface et API
+8095, flux 8097), relié à Home Assistant par l'intégration Music Assistant (connexion par le navigateur). Spotify Premium (compte
+« JeRoll », lecture par librespot autorisée depuis l'appli Spotify). Sans identifiant développeur à lui, Spotify le freine (« Rate
+Limiter » dans son journal, lecture annulée après 60 s) : Paramètres › Spotify › use developer key, redirect
+`https://music-assistant.io/callback`. Lecteurs : `media_player.musique_sonos`, `media_player.musique_tele` (hors Assist). Script
+`musique` : playlists de la bibliothèque d'abord (comparées sans casse ni « & »), artiste en mode radio, « X de Y » comme morceau,
+album, genres, « sur la télé ». La demande de lecture part à part (`script.musique_lecture`, Music Assistant peut mettre une minute quand Spotify le freine) : la voix répond en 15 s au plus, « c'est parti » seulement si la file de Music Assistant joue (la Sonos « joue » aussi l'entrée TV), sinon « Spotify met du temps à répondre » ; si la musique ne vient pas, la Sonos est rendue à l'entrée TV.
+
+**Outils de diagnostic.** Le jeton de l'utilisateur `hermes` permet `/api/states`, `/api/services/…` (`?return_response` pour un script)
+et `/api/conversation/process` (tester une phrase avec `agent_id: conversation.home_assistant`, `language: fr`), pas les points admin.
+Ce qui s'est exécuté est dans la base du recorder (`home-assistant_v2.db`, tables `events`, `event_types`, `event_data`) ; ce que
+Whisper a entendu, dans `docker logs whisper`. Éditer `.storage`, `scripts.yaml` ou `automations.yaml` conteneur arrêté.
 
 ### Environment Variable Layering
 - Root `.env` defines global vars: `PUID`, `PGID`, `TZ`, `VOLUMES_ROOT_PATH`, `SERVER_DOMAIN`, `SERVER_IP`, `URL_SCHEME`, `ACTIVE_SERVICES`, `RESTART_SERVICES`
