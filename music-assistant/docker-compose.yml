@@ -1,0 +1,15 @@
+services:
+  # Music Assistant: searches the music services (Spotify) and plays on the house's players (the Sonos Beam, the Google
+  # TV). On the host's network: it finds the players by mDNS and they fetch its audio stream from the mini-PC itself
+  # (web interface and API on 8095, stream on 8097). Home Assistant reaches it at http://192.168.0.11:8095.
+  music-assistant:
+    image: ghcr.io/music-assistant/server:stable
+    container_name: music-assistant
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ${VOLUMES_ROOT_PATH}/music-assistant:/data
+    environment:
+      - LOG_LEVEL=info
+      - TZ=${TZ}
+    mem_limit: 768m
