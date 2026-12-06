@@ -93,7 +93,9 @@ confidentialité. Le moteur Flight Desk poste chaque analyse finie sur le webhoo
 **Hermes et la maison.** Serveur MCP de Home Assistant (intégration `mcp_server`, API Assist seule, sans admin) sur
 `http://homeassistant:8123/api/mcp`, pour le profil vocal de Hermes, avec le jeton de l'utilisateur `hermes`. Hermes ne voit que les
 entités exposées à Assist : `light.ambiance`, `media_player.tele`, `media_player.sonos`, `switch.mode_nuit`, `switch.dialogues`, les
-scripts `couleur_ambiance`, `effet_ambiance`, `appli_tele`, `musique`, et la liste de courses.
+scripts `ambiance`, `appli_tele`, `musique`, et la liste de courses.
+
+**Hiérarchie.** Trois couches, un contrat par appareil : l'interpréteur local de Home Assistant (gabarits ou lexique) d'abord, Hermes ensuite pour tout le reste, et sous les deux les scripts `ambiance`, `appli_tele`, `musique` à paramètres typés (listes fermées), publiés à Hermes en schéma JSON par le serveur MCP : ni les scripts ni Hermes ne se passent de phrases à décortiquer.
 
 **Noms dits à la voix.** Champ `aliases_v2` du registre des entités (Home Assistant 2026 ne lit plus `aliases` ; `None` y vaut le nom
 calculé) ; `customize` de `configuration.yaml` ne change que l'affichage. Juste après un redémarrage, le ruban Bluetooth est
@@ -101,8 +103,8 @@ indisponible un moment : un test vocal dit alors « je ne connais pas cet appare
 
 **Phrases locales.** Les déclencheurs de phrase des automatisations passent **avant** les commandes intégrées, et tous ceux qui
 correspondent s'exécutent : jamais de phrase générique du type « mets {x} », qui volerait « mets la lumière à 30 % ». Automatisations :
-`lumiere_ambiance` (« lumière » bascule le ruban), `ambiance_couleur_effet` (« mets le ruban en orange », « ambiance boîte de nuit »,
-« effet vague bleue », « surprends-moi »), `tele_appli` (« lance Netflix »), `musique_voix` (un déclencheur par type, trois règles communes :
+`lumiere_ambiance` (« lumière » bascule le ruban), `ambiance_voix` (un lexique repère couleurs, familles, ambiances, « hasard »,
+« défilement », « musique » et remplit le contrat d'`ambiance`), `tele_appli` (« lance Netflix »), `musique_voix` (un déclencheur par type, trois règles communes :
 « sur la télé », « en aléatoire / au hasard », « ma / mes » ; « mets du bleu » reste une couleur), `musique_controle` (suivant, pause, volume,
 « c'est quoi ce morceau ? » ; la musique si la file de Music Assistant joue, sinon la télé).
 
@@ -111,12 +113,13 @@ l'extension UniLED 2.2.6 (`custom_components/uniled`, installée depuis l'archiv
 `ATTR_COLOR_TEMP` (retiré de Home Assistant en 2026.1) remplacé par une constante locale, et `color_mode` ramené à un mode que Home
 Assistant accepte sous un effet. À refaire après toute réinstallation. Bluetooth par `/run/dbus` sous le profil AppArmor
 `docker-homeassistant` (`homeassistant/apparmor-docker-homeassistant` : docker-default, qui refuse tout D-Bus, plus BlueZ seul),
-installé dans `/etc/apparmor.d` et chargé par `sudo apparmor_parser -r -W` ; sans lui chargé, le conteneur ne démarre pas. Scripts :
-`couleur_ambiance` (palette réglée pour le ruban, l'orange d'écran 255,165,0 y sort jaune, d'où 255,60,0 ; comprend « fixe », « non
-animé », « du » ; arrête l'effet en cours, sinon la couleur ne fait que le teinter), `effet_ambiance` (mots français vers les 161 effets
-anglais ; « au hasard » tire effet, vitesse et longueur en préférant les couleurs demandées ; « défilement », « musique » ; ambiances
-nommées boîte de nuit, fête, cheminée, noël, zen, océan, romantique, cinéma, lecture), `show_ambiance` (boîte de nuit et fête : un effet
-vif tiré toutes les 15 à 45 s, tant que le ruban est allumé et au plus 4 h ; toute autre couleur ou effet l'arrête).
+installé dans `/etc/apparmor.d` et chargé par `sudo apparmor_parser -r -W` ; sans lui chargé, le conteneur ne démarre pas. Script
+`ambiance`, **contrat à paramètres explicites** sans aucune interprétation du français (des tables seulement) : `mode` (couleur, effet,
+ambiance, hasard, defilement), `couleur` (palette réglée pour le ruban : l'orange d'écran 255,165,0 y sort jaune, d'où 255,60,0 ; une
+couleur arrête l'effet en cours, sinon elle ne fait que le teinter), `couleurs` et `effet` (famille : vague, feu, comète… vers les 161
+effets anglais ; les couleurs demandées d'abord), `ambiance` (boîte de nuit, fête, cheminée, noël, zen, océan, romantique, cinéma,
+lecture), `musique`, `luminosite`, `vitesse`, `longueur`. `show_ambiance` joue boîte de nuit et fête en spectacle (un effet vif tiré
+toutes les 15 à 45 s, tant que le ruban est allumé et au plus 4 h ; le script `ambiance` l'arrête à chaque appel).
 
 **Télé et son.** Google TV Streamer (`192.168.0.139`) par Android TV Remote (`media_player.tele`, appairée par code) et Google Cast
 (`media_player.salon`, hors Assist) ; la télé suit par HDMI-CEC. Le boîtier refuse le lancement par identifiant
