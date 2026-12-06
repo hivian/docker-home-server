@@ -93,9 +93,9 @@ confidentialité. Le moteur Flight Desk poste chaque analyse finie sur le webhoo
 **Hermes et la maison.** Serveur MCP de Home Assistant (intégration `mcp_server`, API Assist seule, sans admin) sur
 `http://homeassistant:8123/api/mcp`, pour le profil vocal de Hermes, avec le jeton de l'utilisateur `hermes`. Hermes ne voit que les
 entités exposées à Assist : `light.ambiance`, `media_player.tele`, `media_player.sonos`, `switch.mode_nuit`, `switch.dialogues`, les
-scripts `ambiance`, `appli_tele`, `musique`, et la liste de courses.
+scripts `ambiance`, `tele`, `musique`, et la liste de courses.
 
-**Hiérarchie.** Trois couches, un contrat par appareil : l'interpréteur local de Home Assistant (gabarits ou lexique) d'abord, Hermes ensuite pour tout le reste, et sous les deux les scripts `ambiance`, `appli_tele`, `musique` à paramètres typés (listes fermées), publiés à Hermes en schéma JSON par le serveur MCP : ni les scripts ni Hermes ne se passent de phrases à décortiquer.
+**Hiérarchie.** Trois couches, un contrat par appareil : l'interpréteur local de Home Assistant (gabarits ou lexique) d'abord, Hermes ensuite pour tout le reste, et sous les deux les scripts `ambiance`, `tele`, `musique` à paramètres typés (listes fermées), publiés à Hermes en schéma JSON par le serveur MCP : ni les scripts ni Hermes ne se passent de phrases à décortiquer.
 
 **Noms dits à la voix.** Champ `aliases_v2` du registre des entités (Home Assistant 2026 ne lit plus `aliases` ; `None` y vaut le nom
 calculé) ; `customize` de `configuration.yaml` ne change que l'affichage. Juste après un redémarrage, le ruban Bluetooth est
@@ -104,7 +104,7 @@ indisponible un moment : un test vocal dit alors « je ne connais pas cet appare
 **Phrases locales.** Les déclencheurs de phrase des automatisations passent **avant** les commandes intégrées, et tous ceux qui
 correspondent s'exécutent : jamais de phrase générique du type « mets {x} », qui volerait « mets la lumière à 30 % ». Automatisations :
 `lumiere_ambiance` (« lumière » bascule le ruban), `ambiance_voix` (un lexique repère couleurs, familles, ambiances, « hasard »,
-« défilement », « musique » et remplit le contrat d'`ambiance`), `tele_appli` (« lance Netflix »), `musique_voix` (un déclencheur par type, trois règles communes :
+« défilement », « musique » et remplit le contrat d'`ambiance`), `tele_voix` (un déclencheur par action, un lexique des noms d'applis), `musique_voix` (un déclencheur par type, trois règles communes :
 « sur la télé », « en aléatoire / au hasard », « ma / mes » ; « mets du bleu » reste une couleur), `musique_controle` (suivant, pause, volume,
 « c'est quoi ce morceau ? » ; la musique si la file de Music Assistant joue, sinon la télé).
 
@@ -123,10 +123,11 @@ toutes les 15 à 45 s, tant que le ruban est allumé et au plus 4 h ; le script 
 
 **Télé et son.** Google TV Streamer (`192.168.0.139`) par Android TV Remote (`media_player.tele`, appairée par code) et Google Cast
 (`media_player.salon`, hors Assist) ; la télé suit par HDMI-CEC. Le boîtier refuse le lancement par identifiant
-(`market://launch?id=…`, « Received an error from the device » dans le journal) : `appli_tele` passe par les liens profonds (YouTube
+(`market://launch?id=…`, « Received an error from the device » dans le journal). Script `tele`, **contrat** : `action` (appli,
+allumer, eteindre, pause, lecture, accueil, retour) et `appli` (liste fermée) ; une table appli → lien profond (YouTube
 `https://www.youtube.com`, Netflix `netflix://`, Prime `https://app.primevideo.com`, Disney+ `https://www.disneyplus.com`, Spotify
-`spotify://`, Plex `plex://`, Twitch `twitch://home` ; Jellyfin, Canal+, France TV, Arte sans lien connu), réveille le boîtier en veille,
-et vérifie l'`app_id` affiché. Sonos Beam (`192.168.0.77`, `media_player.sonos`, `switch.mode_nuit`, `switch.dialogues`).
+`spotify://`, Plex `plex://`, Twitch `twitch://home` ; Jellyfin, Canal+, France TV, Arte sans lien connu, refusés), le réveil du
+boîtier en veille, et la vérification de l'`app_id` affiché ; accueil et retour par `remote.tele` (touches HOME, BACK). Sonos Beam (`192.168.0.77`, `media_player.sonos`, `switch.mode_nuit`, `switch.dialogues`).
 
 **Musique.** Music Assistant 2.10 en réseau hôte (les lecteurs le trouvent par mDNS et lisent son flux sur le mini-PC : interface et API
 8095, flux 8097), relié à Home Assistant par l'intégration Music Assistant (connexion par le navigateur). Spotify Premium (compte
