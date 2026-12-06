@@ -14,6 +14,8 @@ services:
       - flight-desk
     labels:
       - traefik.enable=true
+      # Two networks: Traefik must take the address on its own, not the one on flight-desk.
+      - traefik.docker.network=traefik-network
       - traefik.http.routers.homeassistant.rule=Host(`${SUB_DOMAIN}.${SERVER_DOMAIN}`)
       - traefik.http.routers.homeassistant.entrypoints=websecure
       - traefik.http.services.homeassistant.loadbalancer.server.port=8123
