@@ -13,6 +13,8 @@ services:
     restart: unless-stopped
     ports:
       - "8123:8123"
+      # Sonos pushes its events to Home Assistant on this port (advertise_addr in configuration.yaml): without it, polling.
+      - "1400:1400"
     networks:
       - traefik-network
       # Hermes' private network: Assist talks to his voice profile at http://flight-desk-hermes:8642/p/voice/v1.
