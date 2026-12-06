@@ -102,8 +102,8 @@ indisponible un moment : un test vocal dit alors « je ne connais pas cet appare
 **Phrases locales.** Les déclencheurs de phrase des automatisations passent **avant** les commandes intégrées, et tous ceux qui
 correspondent s'exécutent : jamais de phrase générique du type « mets {x} », qui volerait « mets la lumière à 30 % ». Automatisations :
 `lumiere_ambiance` (« lumière » bascule le ruban), `ambiance_couleur_effet` (« mets le ruban en orange », « ambiance boîte de nuit »,
-« effet vague bleue », « surprends-moi »), `tele_appli` (« lance Netflix »), `musique_voix` (« mets de la drum and bass », « mets la
-playlist Chill sur la télé », « joue Pendulum » ; « mets du bleu » reste une couleur), `musique_controle` (suivant, pause, volume,
+« effet vague bleue », « surprends-moi »), `tele_appli` (« lance Netflix »), `musique_voix` (un déclencheur par type, trois règles communes :
+« sur la télé », « en aléatoire / au hasard », « ma / mes » ; « mets du bleu » reste une couleur), `musique_controle` (suivant, pause, volume,
 « c'est quoi ce morceau ? » ; la musique si la file de Music Assistant joue, sinon la télé).
 
 **Ruban LED « Ambiance ».** Contrôleur Bluetooth SP611E (BanlanX ; une seule connexion à la fois, l'appli doit être fermée) par
@@ -129,9 +129,13 @@ et vérifie l'`app_id` affiché. Sonos Beam (`192.168.0.77`, `media_player.sonos
 8095, flux 8097), relié à Home Assistant par l'intégration Music Assistant (connexion par le navigateur). Spotify Premium (compte
 « JeRoll », lecture par librespot autorisée depuis l'appli Spotify). Sans identifiant développeur à lui, Spotify le freine (« Rate
 Limiter » dans son journal, lecture annulée après 60 s) : Paramètres › Spotify › use developer key, redirect
-`https://music-assistant.io/callback`. Lecteurs : `media_player.musique_sonos`, `media_player.musique_tele` (hors Assist). Script
-`musique` : playlists de la bibliothèque d'abord (comparées sans casse ni « & »), artiste en mode radio, « X de Y » comme morceau,
-album, genres, « sur la télé ». La demande de lecture part à part (`script.musique_lecture`, Music Assistant peut mettre une minute quand Spotify le freine) : la voix répond en 15 s au plus, « c'est parti » seulement si la file de Music Assistant joue (la Sonos « joue » aussi l'entrée TV), sinon « Spotify met du temps à répondre » ; si la musique ne vient pas, la Sonos est rendue à l'entrée TV.
+`https://music-assistant.io/callback`. Lecteurs : `media_player.musique_sonos`, `media_player.musique_tele` (hors Assist). Moteur de lecture Spotify **Soloist** (officiel ; librespot,
+le premier choix, se voyait refuser les clés audio : « error audio key ») ; un premier morceau met parfois 20 à 30 s à démarrer. Script
+`musique` à **paramètres explicites**, sans aucune interprétation du français : `quoi`, `type` (playlist, genre, artiste, morceau + `artiste`,
+album, mix, auto), `source` (spotify par défaut, bibliotheque quand le trader dit « ma / mes »), `aleatoire`, `lieu` (sonos, tele).
+Playlists et genres se cherchent sur Spotify hors de la bibliothèque, sauf `source: bibliotheque`. La lecture part à part
+(`script.musique_lecture`, mélange appliqué après coup : Music Assistant le refuse sur une file radio) : la voix répond en 20 s au plus,
+« c'est parti » sur un nouveau titre de la file de Music Assistant, sinon « Je lance… » ; si rien ne vient, la Sonos est rendue à l'entrée TV.
 
 **Outils de diagnostic.** Le jeton de l'utilisateur `hermes` permet `/api/states`, `/api/services/…` (`?return_response` pour un script)
 et `/api/conversation/process` (tester une phrase avec `agent_id: conversation.home_assistant`, `language: fr`), pas les points admin.
