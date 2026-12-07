@@ -289,6 +289,31 @@ services:
       - homepage.href=${URL_SCHEME}://${SEERR_SUB_DOMAIN}.${SERVER_DOMAIN}
       - homepage.description=Requests
 
+  # Removes watched or stale media through Radarr and Sonarr, by rules set in its interface (nothing is deleted without one).
+  maintainerr:
+    image: ghcr.io/maintainerr/maintainerr:latest
+    container_name: maintainerr
+    user: ${PUID}:${PGID}
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ${VOLUME_PATH}/config/maintainerr:/opt/data
+    networks:
+      - traefik-network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.maintainerr.rule=Host(`${MAINTAINERR_SUB_DOMAIN}.${SERVER_DOMAIN}`)
+      - traefik.http.routers.maintainerr.entrypoints=websecure
+      - traefik.http.services.maintainerr.loadbalancer.server.port=6246
+      - homepage.group=Media
+      - homepage.name=Maintainerr
+      - homepage.icon=maintainerr
+      - homepage.href=${URL_SCHEME}://${MAINTAINERR_SUB_DOMAIN}.${SERVER_DOMAIN}
+      - homepage.description=Cleanup rules
+
   # Quality profiles and custom formats of the TRaSH Guides, synced into Radarr and Sonarr daily (recyclarr.yml).
   recyclarr:
     image: ghcr.io/recyclarr/recyclarr:8
