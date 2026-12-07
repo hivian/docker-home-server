@@ -11,6 +11,7 @@ services:
       - 6881:6881     # qbittorrent torrent TCP
       - 6881:6881/udp # qbittorrent torrent UDP
       - 9117:9117     # jackett
+      - 9696:9696     # prowlarr
     volumes:
       - ${VOLUME_PATH}/config/gluetun:/gluetun
     networks:
@@ -40,6 +41,10 @@ services:
       - traefik.http.routers.jackett.entrypoints=websecure
       - traefik.http.routers.jackett.service=jackett
       - traefik.http.services.jackett.loadbalancer.server.port=9117
+      - traefik.http.routers.prowlarr.rule=Host(`${PROWLARR_SUB_DOMAIN}.${SERVER_DOMAIN}`)
+      - traefik.http.routers.prowlarr.entrypoints=websecure
+      - traefik.http.routers.prowlarr.service=prowlarr
+      - traefik.http.services.prowlarr.loadbalancer.server.port=9696
     security_opt:
       - no-new-privileges:true
 
@@ -109,6 +114,8 @@ services:
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr:latest
     container_name: flaresolverr
+    # A headless Chromium per challenge: capped, on a 7.5 GB machine that already swaps.
+    mem_limit: 768m
     network_mode: service:gluetun
     environment:
       - LOG_LEVEL=info
@@ -148,10 +155,152 @@ services:
       - homepage.href=${URL_SCHEME}://${JELLYFIN_SUB_DOMAIN}.${SERVER_DOMAIN}
       - homepage.description=Watch movies and TV shows.
       - homepage.widget.type=jellyfin
+      # Jellyfin 12 dropped the /emby/…?api_key= routes the first version calls (404 from 7 Dec. 2026).
+      - homepage.widget.version=2
       - homepage.widget.url=${URL_SCHEME}://${JELLYFIN_SUB_DOMAIN}.${SERVER_DOMAIN}
       - homepage.widget.key=${JELLYFIN_API_KEY}
       - homepage.widget.enableBlocks=true
       - homepage.widget.enableNowPlaying=true
+    security_opt:
+      - no-new-privileges:true
+
+  # Indexers for Radarr and Sonarr, behind the VPN like Jackett: FlareSolverr at http://localhost:8191, the others
+  # reach it at http://gluetun:9696.
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    network_mode: service:gluetun
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${VOLUME_PATH}/config/prowlarr:/config
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - homepage.group=Media
+      - homepage.name=Prowlarr
+      - homepage.icon=prowlarr
+      - homepage.href=${URL_SCHEME}://${PROWLARR_SUB_DOMAIN}.${SERVER_DOMAIN}
+      - homepage.description=Indexers for Radarr and Sonarr
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${VOLUME_PATH}/config/radarr:/config
+      - ${MEDIA_PATH}:/downloads
+    networks:
+      - traefik-network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.radarr.rule=Host(`${RADARR_SUB_DOMAIN}.${SERVER_DOMAIN}`)
+      - traefik.http.routers.radarr.entrypoints=websecure
+      - traefik.http.services.radarr.loadbalancer.server.port=7878
+      - homepage.group=Media
+      - homepage.name=Radarr
+      - homepage.icon=radarr
+      - homepage.href=${URL_SCHEME}://${RADARR_SUB_DOMAIN}.${SERVER_DOMAIN}
+      - homepage.description=Movies, fetched and filed
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${VOLUME_PATH}/config/sonarr:/config
+      - ${MEDIA_PATH}:/downloads
+    networks:
+      - traefik-network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.sonarr.rule=Host(`${SONARR_SUB_DOMAIN}.${SERVER_DOMAIN}`)
+      - traefik.http.routers.sonarr.entrypoints=websecure
+      - traefik.http.services.sonarr.loadbalancer.server.port=8989
+      - homepage.group=Media
+      - homepage.name=Sonarr
+      - homepage.icon=sonarr
+      - homepage.href=${URL_SCHEME}://${SONARR_SUB_DOMAIN}.${SERVER_DOMAIN}
+      - homepage.description=Series, fetched and filed
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${VOLUME_PATH}/config/bazarr:/config
+      - ${MEDIA_PATH}:/downloads
+    networks:
+      - traefik-network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.bazarr.rule=Host(`${BAZARR_SUB_DOMAIN}.${SERVER_DOMAIN}`)
+      - traefik.http.routers.bazarr.entrypoints=websecure
+      - traefik.http.services.bazarr.loadbalancer.server.port=6767
+      - homepage.group=Media
+      - homepage.name=Bazarr
+      - homepage.icon=bazarr
+      - homepage.href=${URL_SCHEME}://${BAZARR_SUB_DOMAIN}.${SERVER_DOMAIN}
+      - homepage.description=Subtitles
+
+  # Jellyseerr's successor (deprecated 14 Feb. 2026: its Jellyfin login fails on Jellyfin 12).
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    init: true
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ${VOLUME_PATH}/config/seerr:/app/config
+    networks:
+      - traefik-network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.seerr.rule=Host(`${SEERR_SUB_DOMAIN}.${SERVER_DOMAIN}`)
+      - traefik.http.routers.seerr.entrypoints=websecure
+      - traefik.http.services.seerr.loadbalancer.server.port=5055
+      - homepage.group=Media
+      - homepage.name=Seerr
+      - homepage.icon=seerr
+      - homepage.href=${URL_SCHEME}://${SEERR_SUB_DOMAIN}.${SERVER_DOMAIN}
+      - homepage.description=Requests
+
+  # Quality profiles and custom formats of the TRaSH Guides, synced into Radarr and Sonarr daily (recyclarr.yml).
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:8
+    container_name: recyclarr
+    user: ${PUID}:${PGID}
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ${VOLUME_PATH}/config/recyclarr:/config
+    networks:
+      - traefik-network
+    restart: unless-stopped
     security_opt:
       - no-new-privileges:true
 
