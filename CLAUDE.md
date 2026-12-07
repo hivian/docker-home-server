@@ -61,7 +61,7 @@ Each subdirectory is an independent stack:
 | Directory | Services |
 |-----------|----------|
 | `traefik/` | Traefik reverse proxy + whoami |
-| `media-server/` | Gluetun (VPN) + qBittorrent + Jackett + Prowlarr + FlareSolverr, Radarr + Sonarr + Bazarr + Seerr + Recyclarr, Jellyfin |
+| `media-server/` | Gluetun (VPN) + qBittorrent + Jackett + Prowlarr + FlareSolverr, Radarr + Sonarr + Bazarr + Seerr + Recyclarr + Maintainerr, Jellyfin |
 | `pihole/` | Pi-hole + Unbound |
 | `monitoring/` | Prometheus + Grafana + cAdvisor + Node Exporter + Alertmanager |
 | `homepage/` | Homepage dashboard |
@@ -178,6 +178,8 @@ qBittorrent's Search tab is wired to Jackett with the official `jackett.py` sear
 Seerr (requests) → Radarr (movies) and Sonarr (series) → Prowlarr (indexers, behind the VPN in Gluetun's namespace: the others reach it at `http://gluetun:9696`, it reaches FlareSolverr at `http://localhost:8191` and the apps by their container name) → qBittorrent (`gluetun:8082`, categories `radarr` and `sonarr`) → Jellyfin, refreshed by a Radarr/Sonarr connection; Bazarr adds subtitles (French, then English). Radarr, Sonarr and Bazarr mount the whole media folder as `/downloads`, the path qBittorrent sees it by: an import is a hardlink, so a file still seeding takes its space once. Libraries: `/downloads/movies`, `/downloads/tv`.
 
 Seeding rules live on each Prowlarr indexer and follow it into Radarr and Sonarr, which remove a torrent once qBittorrent has stopped it: TorrentLeech 14 days or ratio 2 (last resort: priority 50, two grabs a day; 10 days is its longest minimum, 0.4 its lowest account ratio), public sites a day or ratio 1 (also qBittorrent's global limit). TorrentLeech's login came from Jackett (its API hands the password back in clear; the JSON file keeps it encrypted). Recyclarr syncs the TRaSH Guides profiles daily (« HD Bluray + WEB », « WEB-1080p »; its files, with the API keys, in the `recyclarr/configs` volume). Jackett stays for qBittorrent's own search tab only.
+
+The end of a seed frees nothing (the library keeps its hardlink): Maintainerr (Jellyfin, Radarr, Sonarr and Seerr connected, telemetry off) removes media by the rules set in its interface, none by default.
 
 ### gitignore Strategy
 `.gitignore` uses an allowlist approach: ignores everything in subdirectories by default, then explicitly un-ignores `docker-compose.yml` and `.env.template`. This means new files added to stack directories (data, configs, secrets) are automatically excluded.
