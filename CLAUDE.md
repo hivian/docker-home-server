@@ -113,7 +113,11 @@ l'extension UniLED 2.2.6 (`custom_components/uniled`, installée depuis l'archiv
 `ATTR_COLOR_TEMP` (retiré de Home Assistant en 2026.1) remplacé par une constante locale, et `color_mode` ramené à un mode que Home
 Assistant accepte sous un effet. À refaire après toute réinstallation. Bluetooth par `/run/dbus` sous le profil AppArmor
 `docker-homeassistant` (`homeassistant/apparmor-docker-homeassistant` : docker-default, qui refuse tout D-Bus, plus BlueZ seul),
-installé dans `/etc/apparmor.d` et chargé par `sudo apparmor_parser -r -W` ; sans lui chargé, le conteneur ne démarre pas. Script
+installé dans `/etc/apparmor.d` et chargé par `sudo apparmor_parser -r -W` ; sans lui chargé, le conteneur ne démarre pas. Le contrôleur Bluetooth (Realtek RTL8821C, USB) se bloque parfois : le noyau
+le réinitialise et il revient sous un autre nom (`hci0` → `hci1`, même adresse), que Home Assistant ne suit pas (« adapter 'hci0' not
+found » en boucle, ruban `unavailable`) ; UniLED, lui, ne se reconnecte jamais seul après une erreur GATT. Dans les deux cas un
+redémarrage de Home Assistant le ramène en 20 s : l'automatisation `ruban_relance` le fait après 10 min d'indisponibilité, seulement
+depuis on/off (pas de boucle : un ruban encore injoignable après le redémarrage reste indisponible, il faut alors le débrancher). Script
 `ambiance`, **contrat à paramètres explicites** sans aucune interprétation du français (des tables seulement) : `mode` (couleur, effet,
 ambiance, hasard, defilement), `couleur` (palette réglée pour le ruban : l'orange d'écran 255,165,0 y sort jaune, d'où 255,60,0 ; une
 couleur arrête l'effet en cours, sinon elle ne fait que le teinter), `couleurs` et `effet` (famille : vague, feu, comète… vers les 161
