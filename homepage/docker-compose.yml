@@ -26,8 +26,8 @@ services:
     container_name: dockerproxy
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    ports:
-      - 127.0.0.1:2375:2375
+    # No port on the host: Homepage reaches it as dockerproxy:2375 over traefik-network. Published, any local process
+    # (any account, no docker group needed) read every container's environment through it, secrets included.
     environment:
       - CONTAINERS=1
       - POST=0
