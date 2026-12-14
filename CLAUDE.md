@@ -102,7 +102,7 @@ calculé) ; `customize` de `configuration.yaml` ne change que l'affichage. Juste
 indisponible un moment : un test vocal dit alors « je ne connais pas cet appareil ».
 
 **Phrases locales.** Les déclencheurs de phrase des automatisations passent **avant** les commandes intégrées, et tous ceux qui
-correspondent s'exécutent : jamais de phrase générique du type « mets {x} », qui volerait « mets la lumière à 30 % ». Automatisations :
+correspondent s'exécutent : jamais de phrase générique du type « mets {x} », qui volerait « mets la lumière à 30 % ». Un mot seul suffit, sans passer par Hermes : « lumière », « télé » (bascule), un nom d'appli, « musique », une couleur ou une ambiance du ruban (sauf « lecture », ambigu), « pause », « stop », « suivant », « retour », « accueil », « silence ». Automatisations :
 `lumiere_ambiance` (« lumière » bascule le ruban), `ambiance_voix` (un lexique repère couleurs, familles, ambiances, « hasard »,
 « défilement », « musique » et remplit le contrat d'`ambiance`), `tele_voix` (un déclencheur par action, un lexique des noms d'applis), `musique_voix` (un déclencheur par type, trois règles communes :
 « sur la télé », « en aléatoire / au hasard », « ma / mes » ; « mets du bleu » reste une couleur), `musique_controle` (suivant, précédent, pause, reprise,
@@ -146,7 +146,8 @@ appareil par intégration, jamais fusionnés : la télé y est « Télé » et �
 (noms donnés dans Home Assistant : les appareils s'appellent tous « Salon » d'eux-mêmes). Tableau de bord : une carte par
 chose qu'on touche (Télé, Musique (Sonos), Ambiance) ; doublons et technique masqués (`hidden_by: user` : `media_player.sonos`,
 `remote.tele`, `media_player.musique_tele`, réglages du ruban, scripts, automatisations), toujours actifs et exposés : l'exposition
-explicite à Assist prime sur le masquage. Moteur de lecture Spotify **Soloist** (officiel ; librespot,
+explicite à Assist prime sur le masquage. Thèmes (choix dans le profil) dans `/config/themes`, sans HACS : Catppuccin, Mushroom,
+Google, iOS (4 variantes, fonds dans `/config/www/ios-themes`, liens CDN réécrits en `/local`). Moteur de lecture Spotify **Soloist** (officiel ; librespot,
 le premier choix, se voyait refuser les clés audio : « error audio key ») ; un premier morceau met parfois 20 à 30 s à démarrer. Script
 `musique` à **paramètres explicites**, sans aucune interprétation du français : `quoi`, `type` (playlist, genre, artiste, morceau + `artiste`,
 album, mix, auto), `source` (spotify par défaut, bibliotheque quand le trader dit « ma / mes »), `aleatoire`, `lieu` (sonos, tele).
@@ -158,6 +159,14 @@ Playlists et genres se cherchent sur Spotify hors de la bibliothèque, sauf `sou
 et `/api/conversation/process` (tester une phrase avec `agent_id: conversation.home_assistant`, `language: fr`), pas les points admin.
 Ce qui s'est exécuté est dans la base du recorder (`home-assistant_v2.db`, tables `events`, `event_types`, `event_data`) ; ce que
 Whisper a entendu, dans `docker logs whisper`. Éditer `.storage`, `scripts.yaml` ou `automations.yaml` conteneur arrêté.
+
+**Sauvegarde.** Chaque nuit à 4 h 30 (cron de `crypthug`), `~/Documents/scripts/sync.sh` copie les YAML, les thèmes et
+l'UniLED corrigé (et la configuration de Homepage et d'Unbound) dans le dépôt privé `hivian/scripts`, commite s'ils ont changé et
+pousse (journal : `~/.local/state/ha-sync.log`).
+`.storage` (registres, jetons) et `secrets.yaml` restent dehors, couverts par les sauvegardes de Home Assistant (réglages recommandés :
+une par jour vers 4 h 45, trois gardées dans `/config/backups`, chiffrées, clé dans le kit d'urgence de l'utilisateur). À 6 h,
+`homeassistant/backup.sh` (même dépôt) les copie sur Proton Drive par `rclone` (`proton:Backups/homeassistant`, 30 jours gardés ; journal :
+`~/.local/state/ha-backup.log`).
 
 ### Environment Variable Layering
 - Root `.env` defines global vars: `PUID`, `PGID`, `TZ`, `VOLUMES_ROOT_PATH`, `SERVER_DOMAIN`, `SERVER_IP`, `URL_SCHEME`, `ACTIVE_SERVICES`, `RESTART_SERVICES`
