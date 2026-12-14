@@ -125,8 +125,8 @@ effets anglais ; les couleurs demandées d'abord), `ambiance` (boîte de nuit, f
 lecture), `musique`, `luminosite`, `vitesse`, `longueur`. `show_ambiance` joue boîte de nuit et fête en spectacle (un effet vif tiré
 toutes les 15 à 45 s, tant que le ruban est allumé et au plus 4 h ; le script `ambiance` l'arrête à chaque appel).
 
-**Télé et son.** Google TV Streamer (`192.168.0.139`) par Android TV Remote (`media_player.tele`, appairée par code) et Google Cast
-(`media_player.salon`, hors Assist) ; la télé suit par HDMI-CEC. Le boîtier refuse le lancement par identifiant
+**Télé et son.** Google TV Streamer (`192.168.0.139`) par Android TV Remote (`media_player.tele`, appairée par code) ; son appareil
+Google Cast (`media_player.salon`) est désactivé, doublon d'Android TV Remote ; la télé suit par HDMI-CEC. Le boîtier refuse le lancement par identifiant
 (`market://launch?id=…`, « Received an error from the device » dans le journal). Script `tele`, **contrat** : `action` (appli,
 allumer, eteindre, pause, lecture, accueil, retour) et `appli` (liste fermée) ; une table appli → lien profond (YouTube
 `https://www.youtube.com`, Netflix `netflix://`, Prime `https://app.primevideo.com`, Disney+ `https://www.disneyplus.com`, Spotify
@@ -140,7 +140,13 @@ n'est plus dans les commandes de la musique : deux déclencheurs qui corresponde
 8095, flux 8097), relié à Home Assistant par l'intégration Music Assistant (connexion par le navigateur). Spotify Premium (compte
 « JeRoll », lecture par librespot autorisée depuis l'appli Spotify). Sans identifiant développeur à lui, Spotify le freine (« Rate
 Limiter » dans son journal, lecture annulée après 60 s) : Paramètres › Spotify › use developer key, redirect
-`https://music-assistant.io/callback`. Lecteurs : `media_player.musique_sonos`, `media_player.musique_tele` (hors Assist). Moteur de lecture Spotify **Soloist** (officiel ; librespot,
+`https://music-assistant.io/callback`. Lecteurs : `media_player.musique_sonos`, `media_player.musique_tele` (hors Assist) ; ses autres lecteurs
+(écran de la télé, Mac « Nosco », Xbox) sont désactivés dans Home Assistant, pas dans Music Assistant. Home Assistant 2026 fait un
+appareil par intégration, jamais fusionnés : la télé y est « Télé » et « Musique (télé) », la Beam « Sonos » et « Musique (Sonos) »
+(noms donnés dans Home Assistant : les appareils s'appellent tous « Salon » d'eux-mêmes). Tableau de bord : une carte par
+chose qu'on touche (Télé, Musique (Sonos), Ambiance) ; doublons et technique masqués (`hidden_by: user` : `media_player.sonos`,
+`remote.tele`, `media_player.musique_tele`, réglages du ruban, scripts, automatisations), toujours actifs et exposés : l'exposition
+explicite à Assist prime sur le masquage. Moteur de lecture Spotify **Soloist** (officiel ; librespot,
 le premier choix, se voyait refuser les clés audio : « error audio key ») ; un premier morceau met parfois 20 à 30 s à démarrer. Script
 `musique` à **paramètres explicites**, sans aucune interprétation du français : `quoi`, `type` (playlist, genre, artiste, morceau + `artiste`,
 album, mix, auto), `source` (spotify par défaut, bibliotheque quand le trader dit « ma / mes »), `aleatoire`, `lieu` (sonos, tele).
