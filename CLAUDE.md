@@ -67,14 +67,14 @@ Each subdirectory is an independent stack:
 | `homepage/` | Homepage dashboard |
 | `nextcloud/` | Nextcloud |
 | `portainer/` | Portainer |
-| `homeassistant/` | Home Assistant + Whisper + Piper (voix locale), sur `traefik-network` et sur le réseau `flight-desk` de Hermes. Détail : section Home Assistant ci-dessous |
+| `homeassistant/` | Home Assistant + Whisper (Canary) + Pocket TTS (voix locale), sur `traefik-network` et sur le réseau `flight-desk` de Hermes. Détail : section Home Assistant ci-dessous |
 | `hermes-agent/` | Gone: the Hermes stack moved to the flight-desk project on 22 Nov 2026 (`~/Documents/flight-desk/hermes/`, container `flight-desk-hermes`, webhooks on `127.0.0.1:8645`, MCP client of the engine on `172.30.0.1:8652`). It serves Flight Desk only and sends the daily « Principe du matin »; the home-server assistant (Docker proxy, Scrutiny route, Pi-hole, Jellyfin) is retired, Scrutiny's notification removed |
 | `music-assistant/` | Music Assistant (Spotify vers la Sonos et la télé), en réseau hôte. Détail : section Home Assistant ci-dessous |
 | `ib-gateway/` | Gone: the two IB Gateway + IBC containers (`ib-gateway`, `ib-gateway-live`, loopback only) live in the flight-desk project since 14 Nov 2026, `~/Documents/flight-desk/gateway/` (`npm run gateway` there), same container names and ports; the engine restarts the live one when its daily restart hangs |
 
 ### Home Assistant
 
-Home Assistant 2026.12 (image `stable`), Whisper et Piper dans `homeassistant/`, Music Assistant dans `music-assistant/`. Comptes :
+Home Assistant 2026.12 (image `stable`), Whisper et Pocket TTS dans `homeassistant/`, Music Assistant dans `music-assistant/`. Comptes :
 `nosco` (admin) et `hermes` (utilisateur ordinaire, dont le jeton sert au serveur MCP). Adresse fixée à `https://homeassistant.hivian.net`
 (interne et externe, `core.config`) : sans elle, les connexions par navigateur revenaient sur `homeassistant.local`, introuvable.
 Joignable sur le réseau de la maison seulement (le nom est une réécriture de Pi-hole).
@@ -83,10 +83,14 @@ Joignable sur le réseau de la maison seulement (le nom est une réécriture de 
 Traefik vise l'adresse du mauvais réseau. Isolé dans Docker, Home Assistant ne découvre rien par mDNS : la télé, la Sonos et Music
 Assistant sont donnés par leur adresse. Port 1400 publié pour les événements de la Sonos (`sonos:` de `configuration.yaml`, `advertise_addr`).
 
-**Voix.** Assistant « Hermes » (préféré, `fr`) : Whisper `base-int8` (Wyoming 10300) → commandes locales d'abord
+**Voix.** Assistant « Hermes » (préféré, `fr`) : Canary 1B v2 de NVIDIA (`nemo-canary-1b-v2` int8 par onnx-asr, dans l'image `wyoming-whisper`, conteneur `whisper`, Wyoming 10300 ;
+français forcé, moins d'une seconde par commande, 2,4 Go au plus ; préféré le 15 déc. 2026, après le passage à 16 Go de RAM, à Whisper base et small
+et à Parakeet v3, qui prend parfois un mot seul pour de l'anglais) → commandes locales d'abord
 (`prefer_local_intents`) → sinon agent **LiteLLM** natif vers le profil vocal de Hermes (`http://flight-desk-hermes:8642/p/voice/v1`,
-modèle `voice`, clé `HERMES_API_KEY` de `flight-desk/hermes/.env`) → Piper `fr_FR-upmc-medium` (Wyoming 10200 ; Piper attend
-`tts_language: fr_FR`). Seul Hermes sort de la maison (Anthropic) ; Google Cloud, essayé le 6 déc. 2026, a été retiré pour la
+modèle `voice`, clé `HERMES_API_KEY` de `flight-desk/hermes/.env`) → Pocket TTS de Kyutai, voix Javert (voix anglaise du catalogue,
+qui parle français ; conteneur `pocket-tts`, image `ghcr.io/araa47/wyoming_pocket_tts`, modèle `french`, Wyoming 10200, `tts.pocket_tts` ; il se déclare
+en `fr`, d'où `tts_language: fr` ; premier son en 0,2 s, deux fois plus vite que le temps réel ; il a remplacé Piper le 15 déc. 2026, plus
+naturel ; Supertonic 3 et OmniVoice, essayés, sont trop lents sur le N95 ; le clonage de voix demanderait un jeton Hugging Face). Seul Hermes sort de la maison (Anthropic) ; Google Cloud, essayé le 6 déc. 2026, a été retiré pour la
 confidentialité. Le moteur Flight Desk poste chaque analyse finie sur le webhook `flight-desk-analysis-…`, que l'automatisation
 `flight_desk_analysis` fait lire au téléphone (`notify.mobile_app_home_assistant_mobile`, message `TTS`).
 
