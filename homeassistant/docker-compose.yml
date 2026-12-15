@@ -36,27 +36,33 @@ services:
       - homepage.widget.key=${HOMEASSISTANT_API_KEY}
       - homepage.widget.fields=["people_home", "lights_on", "switches_on"]
 
-  # Speech to text for Assist (Wyoming protocol, port 10300): Whisper's base model in French, on the CPU.
+  # Speech to text for Assist (Wyoming protocol, port 10300), on the CPU: NVIDIA Canary 1B v2 through onnx-asr
+  # (in this image), French forced; under 1 s per command on the N95, 2.4 GB peak. Beat Whisper base and small
+  # and Parakeet v3 in Dec. 2026; back to Whisper: --model base-int8 --language fr --beam-size 1, mem_limit 1g.
   whisper:
     image: rhasspy/wyoming-whisper:latest
     container_name: whisper
-    command: --model base-int8 --language fr --beam-size 1
+    command: --stt-library onnx-asr --model nemo-canary-1b-v2 --onnx-quantization int8 --language fr
     volumes:
       - ${VOLUME_PATH}/whisper:/data
     restart: unless-stopped
-    mem_limit: 1g
+    mem_limit: 3g
     networks:
       - traefik-network
 
-  # Text to speech for Assist (Wyoming protocol, port 10200): a French voice, on the CPU.
-  piper:
-    image: rhasspy/wyoming-piper:latest
-    container_name: piper
-    command: --voice fr_FR-siwis-medium
+  # Text to speech for the « Hermes » assistant (Wyoming, port 10200), on the CPU: Kyutai Pocket TTS, French model,
+  # voice Javert (an English preset voice speaking French); ~2x real time on the N95, audio streamed as it is made.
+  # Advertises language `fr`, so the pipeline's tts_language is `fr`. Replaced Piper on 15 Dec. 2026.
+  pocket-tts:
+    image: ghcr.io/araa47/wyoming_pocket_tts:latest
+    container_name: pocket-tts
+    environment:
+      - LANGUAGE=fr
+      - VOICES=javert
     volumes:
-      - ${VOLUME_PATH}/piper:/data
+      - ${VOLUME_PATH}/pocket-tts:/root/.cache
     restart: unless-stopped
-    mem_limit: 512m
+    mem_limit: 2g
     networks:
       - traefik-network
 
