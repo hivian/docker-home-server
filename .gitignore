@@ -5,6 +5,7 @@
 !*/docker-compose.yml
 !*/.env.template
 !homeassistant/apparmor-docker-homeassistant
+!homeassistant/pocket_tts_streaming.py
 
 .env
 
