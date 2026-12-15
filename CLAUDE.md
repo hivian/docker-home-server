@@ -87,9 +87,13 @@ Assistant sont donnés par leur adresse. Port 1400 publié pour les événements
 français forcé, moins d'une seconde par commande, 2,4 Go au plus ; préféré le 15 déc. 2026, après le passage à 16 Go de RAM, à Whisper base et small
 et à Parakeet v3, qui prend parfois un mot seul pour de l'anglais) → commandes locales d'abord
 (`prefer_local_intents`) → sinon agent **LiteLLM** natif vers le profil vocal de Hermes (`http://flight-desk-hermes:8642/p/voice/v1`,
-modèle `voice`, clé `HERMES_API_KEY` de `flight-desk/hermes/.env`) → Pocket TTS de Kyutai, voix Javert (voix anglaise du catalogue,
-qui parle français ; conteneur `pocket-tts`, image `ghcr.io/araa47/wyoming_pocket_tts`, modèle `french`, Wyoming 10200, `tts.pocket_tts` ; il se déclare
-en `fr`, d'où `tts_language: fr` ; premier son en 0,2 s, deux fois plus vite que le temps réel ; il a remplacé Piper le 15 déc. 2026, plus
+modèle `voice`, clé `HERMES_API_KEY` de `flight-desk/hermes/.env`) → Pocket TTS de Kyutai, voix Charles (voix anglaise du catalogue,
+qui parle français ; conteneur `pocket-tts`, image `ghcr.io/araa47/wyoming_pocket_tts` épinglée en 1.4.11, modèle `french`, Wyoming 10200, `tts.pocket_tts` ; il se déclare
+en `fr`, d'où `tts_language: fr` ; premier son en 0,2 s, deux fois plus vite que le temps réel ; `homeassistant/pocket_tts_streaming.py`
+lui ajoute l'entrée en flux : Home Assistant lui passe la réponse au fil de l'eau et il dit chaque phrase dès qu'elle est complète, alors que
+sans elle Home Assistant attendait toute la réponse puis tout le son avant de jouer quoi que ce soit ; le même script écrit les nombres en
+toutes lettres (heures, ordinaux, décimales, %, °, €, km), que le modèle lit mal (vérification : `python3 pocket_tts_streaming.py test` ;
+le fichier est monté seul, donc recréer le conteneur après l'avoir modifié, un simple redémarrage garde l'ancienne version) ; il a remplacé Piper le 15 déc. 2026, plus
 naturel ; Supertonic 3 et OmniVoice, essayés, sont trop lents sur le N95 ; le clonage de voix demanderait un jeton Hugging Face). Seul Hermes sort de la maison (Anthropic) ; Google Cloud, essayé le 6 déc. 2026, a été retiré pour la
 confidentialité. Le moteur Flight Desk poste chaque analyse finie sur le webhook `flight-desk-analysis-…`, que l'automatisation
 `flight_desk_analysis` fait lire au téléphone (`notify.mobile_app_home_assistant_mobile`, message `TTS`).

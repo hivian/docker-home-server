@@ -51,16 +51,18 @@ services:
       - traefik-network
 
   # Text to speech for the « Hermes » assistant (Wyoming, port 10200), on the CPU: Kyutai Pocket TTS, French model,
-  # voice Javert (an English preset voice speaking French); ~2x real time on the N95, audio streamed as it is made.
+  # voice Charles (an English preset voice speaking French); ~2x real time on the N95, audio streamed as it is made.
   # Advertises language `fr`, so the pipeline's tts_language is `fr`. Replaced Piper on 15 Dec. 2026.
+  # pocket_tts_streaming.py adds streaming text input (each sentence spoken as soon as it arrives) and numbers in
+  # French words to the server, whose version it patches: keep the image pinned. The file is mounted on its own:
+  # recreate the container after editing it (a restart keeps the old file).
   pocket-tts:
-    image: ghcr.io/araa47/wyoming_pocket_tts:latest
+    image: ghcr.io/araa47/wyoming_pocket_tts:1.4.11
     container_name: pocket-tts
-    environment:
-      - LANGUAGE=fr
-      - VOICES=javert
+    command: python3 /pocket_tts_streaming.py --host 0.0.0.0 --port 10200 --language fr --voices charles
     volumes:
       - ${VOLUME_PATH}/pocket-tts:/root/.cache
+      - ./pocket_tts_streaming.py:/pocket_tts_streaming.py:ro
     restart: unless-stopped
     mem_limit: 2g
     networks:
