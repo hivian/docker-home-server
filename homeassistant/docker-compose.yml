@@ -47,6 +47,9 @@ services:
       - ${VOLUME_PATH}/whisper:/data
     restart: unless-stopped
     mem_limit: 3g
+    # Flight Desk's engine (on the host) hears the trader through it too, for its spoken conversation with Hermes.
+    ports:
+      - "127.0.0.1:10300:10300"
     networks:
       - traefik-network
 
@@ -65,6 +68,9 @@ services:
       - ./pocket_tts_streaming.py:/pocket_tts_streaming.py:ro
     restart: unless-stopped
     mem_limit: 2g
+    # Flight Desk's engine (on the host) speaks with it too: Hermes' voice at the desk (Cmd+E).
+    ports:
+      - "127.0.0.1:10200:10200"
     networks:
       - traefik-network
 

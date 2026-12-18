@@ -92,9 +92,9 @@ qui parle français ; conteneur `pocket-tts`, image `ghcr.io/araa47/wyoming_pock
 en `fr`, d'où `tts_language: fr` ; premier son en 0,2 s, deux fois plus vite que le temps réel ; `homeassistant/pocket_tts_streaming.py`
 lui ajoute l'entrée en flux : Home Assistant lui passe la réponse au fil de l'eau et il dit chaque phrase dès qu'elle est complète, alors que
 sans elle Home Assistant attendait toute la réponse puis tout le son avant de jouer quoi que ce soit ; le même script écrit les nombres en
-toutes lettres (heures, ordinaux, décimales, %, °, €, km), que le modèle lit mal (vérification : `python3 pocket_tts_streaming.py test` ;
+toutes lettres (heures, ordinaux, décimales, %, °, €, km), que le modèle lit mal, et « Hermes » en « Hermès » (sans accent, il disait « Herme ») (vérification : `python3 pocket_tts_streaming.py test` ;
 le fichier est monté seul, donc recréer le conteneur après l'avoir modifié, un simple redémarrage garde l'ancienne version) ; il a remplacé Piper le 15 déc. 2026, plus
-naturel ; Supertonic 3 et OmniVoice, essayés, sont trop lents sur le N95 ; le clonage de voix demanderait un jeton Hugging Face). Seul Hermes sort de la maison (Anthropic) ; Google Cloud, essayé le 6 déc. 2026, a été retiré pour la
+naturel ; Supertonic 3 et OmniVoice, essayés, sont trop lents sur le N95 ; le clonage de voix demanderait un jeton Hugging Face). Whisper (Canary) et Pocket TTS sont aussi publiés sur la boucle locale (`127.0.0.1:10300`, `127.0.0.1:10200`) pour le moteur de Flight Desk, qui fait parler Hermes au desk (Cmd+E) avec la même chaîne et la même voix. Seul Hermes sort de la maison (Anthropic) ; Google Cloud, essayé le 6 déc. 2026, a été retiré pour la
 confidentialité. Le moteur Flight Desk poste chaque analyse finie sur le webhook `flight-desk-analysis-…`, que l'automatisation
 `flight_desk_analysis` fait lire au téléphone (`notify.mobile_app_home_assistant_mobile`, message `TTS`).
 

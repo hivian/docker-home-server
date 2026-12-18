@@ -5,7 +5,7 @@ araa47/wyoming_pocket_tts does not declare streaming input, so Home Assistant wa
 whole reply, then for the whole audio, before playing anything. Declaring it makes Home
 Assistant stream the reply's text in (synthesize-start, -chunk, -stop) and the audio out.
 The French model reads digits badly: numbers, times, ordinals, decimals, %, °, € and km
-are spelled out first.
+are spelled out first. Names it says wrong are written as said (« Hermes » came out « Herme »).
 
 ponytail: patches the server's handler and info; the image is pinned to the version read
 (1.4.11). Check both names still exist before raising the pin.
@@ -85,7 +85,13 @@ def _hours(match):
     return words + (" " + number(minutes) if minutes else "")
 
 
+# Names the model says wrong, written as they are said.
+SAID_AS = {r"\bhermes\b": "Hermès"}
+
+
 def say_numbers(text):
+    for name, said in SAID_AS.items():
+        text = re.sub(name, said, text, flags=re.IGNORECASE)
     text = re.sub(r"(?<=\d)[   ](?=\d{3}\b)", "", text)  # 15 000 → 15000
     text = re.sub(r"\b(\d{1,2}) ?[hH:] ?(\d{2})\b|\b(\d{1,2}) ?h\b", lambda m: _hours(
         (None, m[1] or m[3], m[2])), text)
@@ -118,6 +124,7 @@ if sys.argv[1:] == ["test"]:
         "50 % de 15 000 habitants": "cinquante pour cent de quinze mille habitants",
         "Il fera -3° et 8,05 €.": "Il fera moins trois degrés et huit virgule zéro cinq euros.",
         "Vent à 30 km/h, 21 h 05.": "Vent à trente kilomètres heure, vingt et une heures cinq.",
+        "Je suis Hermes, HERMES ou Hermès.": "Je suis Hermès, Hermès ou Hermès.",
     }.items():
         assert say_numbers(text) == said, (text, say_numbers(text))
     print("ok")
