@@ -17,12 +17,8 @@ services:
       - "1400:1400"
     networks:
       - traefik-network
-      # Hermes' private network: Assist talks to his voice profile at http://flight-desk-hermes:8642/p/voice/v1.
-      - flight-desk
     labels:
       - traefik.enable=true
-      # Two networks: Traefik must take the address on its own, not the one on flight-desk.
-      - traefik.docker.network=traefik-network
       - traefik.http.routers.homeassistant.rule=Host(`${SUB_DOMAIN}.${SERVER_DOMAIN}`)
       - traefik.http.routers.homeassistant.entrypoints=websecure
       - traefik.http.services.homeassistant.loadbalancer.server.port=8123
@@ -53,7 +49,7 @@ services:
     networks:
       - traefik-network
 
-  # Text to speech for the « Hermes » assistant (Wyoming, port 10200), on the CPU: Kyutai Pocket TTS, French model,
+  # Text to speech for Assist (Wyoming, port 10200), on the CPU: Kyutai Pocket TTS, French model,
   # voice Charles (an English preset voice speaking French); ~2x real time on the N95, audio streamed as it is made.
   # Advertises language `fr`, so the pipeline's tts_language is `fr`. Replaced Piper on 15 Dec. 2026.
   # pocket_tts_streaming.py adds streaming text input (each sentence spoken as soon as it arrives) and numbers in
@@ -76,6 +72,4 @@ services:
 
 networks:
   traefik-network:
-    external: true
-  flight-desk:
     external: true
