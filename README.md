@@ -16,18 +16,29 @@ Even though being only used on your local network it uses ```https``` via a wild
 
 ## Initial Setup
 
-Run 
-```
-docker network create traefik-network
-./docker-compose.sh ACTIVE_SERVICES up -d
-```
+1. Create the files and folders that Docker cannot create correctly by itself (it would make folders owned by root). ```<volumes>``` is your ```VOLUMES_ROOT_PATH```.
 
-Seerr (user 1000), Maintainerr and Recyclarr (```PUID:PGID```) do not run as root and cannot write in a folder created by Docker. Create theirs before the first start, in the media-server volume:
-```
-mkdir -p config/seerr config/maintainerr config/recyclarr
-sudo chown 1000:1000 config/seerr
-sudo chown <PUID>:<PGID> config/maintainerr config/recyclarr
-```
+   Unbound needs its configuration, listening on port 5053:
+   ```
+   mkdir -p <volumes>/pihole/etc-unbound && cd <volumes>/pihole/etc-unbound
+   curl -fsSLO https://raw.githubusercontent.com/MatthewVance/unbound-docker/master/unbound.conf
+   sed -i 's/0.0.0.0@53$/0.0.0.0@5053/' unbound.conf
+   touch a-records.conf forward-records.conf
+   ```
+   Seerr runs as user 1000, Maintainerr and Recyclarr as ```PUID:PGID```:
+   ```
+   mkdir -p <volumes>/media-server/config/{seerr,maintainerr,recyclarr} && cd <volumes>/media-server/config
+   sudo chown 1000:1000 seerr
+   sudo chown <PUID>:<PGID> maintainerr recyclarr
+   ```
+   The monitoring stack needs ```prometheus/config/prometheus.yaml```, ```grafana/datasource.yaml``` and ```alert-manager/config/alertmanager.yml``` in ```<volumes>/monitoring```. Without them, take ```monitoring``` out of ```ACTIVE_SERVICES```.
+
+2. From the root of this repository, run
+   ```
+   ./docker-compose.sh ACTIVE_SERVICES up -d
+   ```
+
+Keep ```traefik``` first in ```ACTIVE_SERVICES```: it creates ```traefik-network```, with the subnet that Pi-hole and Unbound need for their fixed addresses. Do not create this network by hand, Docker Compose would refuse it. If you already did, remove it first with ```docker network rm traefik-network```.
 
 ## Dashboard
 
