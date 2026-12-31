@@ -16,7 +16,14 @@ Even though being only used on your local network it uses ```https``` via a wild
 
 ## Initial Setup
 
-1. Create the files and folders that Docker cannot create correctly by itself (it would make folders owned by root). ```<volumes>``` is your ```VOLUMES_ROOT_PATH```.
+1. Free port 53 for Pi-hole. Ubuntu and Fedora hold it with ```systemd-resolved``` ([Pi-hole's documentation](https://docs.pi-hole.net/docker/tips-and-tricks/#disable-systemd-resolved-port-53)):
+   ```
+   sudo sh -c 'mkdir -p /etc/systemd/resolved.conf.d && printf "[Resolve]\nDNSStubListener=no\n" > /etc/systemd/resolved.conf.d/no-stub.conf'
+   sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
+   sudo systemctl restart systemd-resolved
+   ```
+
+2. Create the files and folders that Docker cannot create correctly by itself (it would make folders owned by root). ```<volumes>``` is your ```VOLUMES_ROOT_PATH```.
 
    Unbound needs its configuration, listening on port 5053:
    ```
@@ -31,14 +38,23 @@ Even though being only used on your local network it uses ```https``` via a wild
    sudo chown 1000:1000 seerr
    sudo chown <PUID>:<PGID> maintainerr recyclarr
    ```
-   The monitoring stack needs ```prometheus/config/prometheus.yaml```, ```grafana/datasource.yaml``` and ```alert-manager/config/alertmanager.yml``` in ```<volumes>/monitoring```. Without them, take ```monitoring``` out of ```ACTIVE_SERVICES```.
+   Grafana runs as user 472:
+   ```
+   mkdir -p <volumes>/monitoring/grafana/data
+   sudo chown 472:root <volumes>/monitoring/grafana/data
+   ```
+   The monitoring stack also needs ```prometheus/config/prometheus.yaml```, ```grafana/datasource.yaml``` and ```alert-manager/config/alertmanager.yml``` in ```<volumes>/monitoring```. Without them, take ```monitoring``` out of ```ACTIVE_SERVICES```.
 
-2. From the root of this repository, run
+3. In ```speedtest/.env```, set ```APP_KEY``` to the output of ```echo "base64:$(openssl rand -base64 32)"```: Speedtest Tracker does not start without it.
+
+4. In ```scrutiny/docker-compose.yml```, list your own disks: Docker refuses to start Scrutiny if ```/dev/sda``` does not exist.
+
+5. From the root of this repository, run
    ```
    ./docker-compose.sh ACTIVE_SERVICES up -d
    ```
 
-Keep ```traefik``` first in ```ACTIVE_SERVICES```: it creates ```traefik-network```, with the subnet that Pi-hole and Unbound need for their fixed addresses. Do not create this network by hand, Docker Compose would refuse it. If you already did, remove it first with ```docker network rm traefik-network```.
+Keep ```traefik``` first in ```ACTIVE_SERVICES```: it creates ```traefik-network```, with the subnet that Pi-hole and Unbound need for their fixed addresses. Do not create this network by hand, Docker Compose would refuse it. If you already did, run ```./docker-compose.sh ACTIVE_SERVICES down```, then ```docker network rm traefik-network```, and start again.
 
 ## Dashboard
 

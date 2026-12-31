@@ -7,6 +7,8 @@ services:
         - PGID=${PGID}
         - TZ=${TZ}
         - DB_CONNECTION=sqlite
+        # From .env. Not passed at all when missing there, so a key already saved in the volume keeps working
+        - APP_KEY
       volumes:
         - ${VOLUME_PATH}/config/speedtest-tracker:/config
       ports:
