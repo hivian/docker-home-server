@@ -22,6 +22,13 @@ docker network create traefik-network
 ./docker-compose.sh ACTIVE_SERVICES up -d
 ```
 
+Seerr (user 1000), Maintainerr and Recyclarr (```PUID:PGID```) do not run as root and cannot write in a folder created by Docker. Create theirs before the first start, in the media-server volume:
+```
+mkdir -p config/seerr config/maintainerr config/recyclarr
+sudo chown 1000:1000 config/seerr
+sudo chown <PUID>:<PGID> config/maintainerr config/recyclarr
+```
+
 ## Dashboard
 
 The default dashboard is [homepage from benphelps](https://github.com/benphelps/homepage) (```./homepage```). Most services are already configured to appear on the dashboard when they are up and running.
@@ -64,7 +71,7 @@ New variables are in the ```.env.template``` files: copy the missing ones to you
 - **Homepage**: the Docker socket proxy is no longer published on the host. Use ```dockerproxy``` and port ```2375``` in Homepage's ```docker.yaml```.
 - **Media folders**: everything now lives under ```MEDIA_PATH```. Move ```complete/movies``` and ```complete/tv``` to ```$MEDIA_PATH/movies``` and ```$MEDIA_PATH/tv```, then set the root folders of Radarr and Sonarr to ```/downloads/movies``` and ```/downloads/tv```. Jellyfin's own paths do not change.
 - **Radarr, Sonarr and Bazarr** left the VPN container. In Radarr and Sonarr, qBittorrent is at ```gluetun:8082```. In Prowlarr, the apps are at ```http://radarr:7878``` and ```http://sonarr:8989```, and Prowlarr itself at ```http://gluetun:9696```. In Bazarr, use the hosts ```radarr``` and ```sonarr```.
-- **Jellyseerr** is now Seerr, the same project under its new name. Stop Jellyseerr, back up ```config/jellyseerr```, rename it to ```config/seerr``` and give it to user 1000 (```chown -R 1000:1000```). Seerr migrates it at its first start. In its settings, use the hosts ```radarr``` and ```sonarr```. Run ```docker compose up -d --remove-orphans``` in ```media-server``` to remove the old container.
-- **Maintainerr and Recyclarr** run as ```PUID:PGID```: create ```config/maintainerr``` and ```config/recyclarr``` with that owner before the first start.
+- **Jellyseerr** is now Seerr, the same project under its new name. Stop Jellyseerr, back up ```config/jellyseerr```, rename it to ```config/seerr``` and give it to user 1000 (```chown -R 1000:1000```). Seerr migrates it at its first start. In its settings, use the hosts ```radarr``` and ```sonarr``` and select the new root folders. Run ```docker compose up -d --remove-orphans``` in ```media-server``` to remove the old container.
+- **Maintainerr and Recyclarr** are new: create their folders as described in [Initial Setup](#initial-setup).
 
 

@@ -13,6 +13,8 @@ services:
       FTLCONF_dns_upstreams: 172.23.0.21#5053
       # Bridge network: LAN queries arrive from non-local subnets, v6 default (local) would refuse them
       FTLCONF_dns_listeningMode: all
+      # v6 no longer reads /etc/dnsmasq.d by default
+      FTLCONF_misc_etc_dnsmasq_d: 'true'
     volumes:
       - ${VOLUME_PATH}/etc-pihole:/etc/pihole
       - ${VOLUME_PATH}/etc-dnsmasq.d:/etc/dnsmasq.d
