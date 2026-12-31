@@ -30,8 +30,7 @@ services:
       - "443:443"
       - "8080:8080"
     environment:
-      CF_API_KEY: ${CF_GLOBAL_API_KEY}
-      CF_API_EMAIL: ${CF_API_EMAIL}
+      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN}
     networks:
       - traefik
     volumes:
